@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aida — Your Companion</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sage:    #7c9e8a;
+    --sage-lt: #b8d4c4;
+    --sage-dk: #4a6b58;
+    --cream:   #faf8f4;
+    --warm:    #f0ece3;
+    --text:    #2c2a26;
+    --muted:   #8a8680;
+    --bubble-user: #4a6b58;
+    --bubble-ai:   #f0ece3;
+    --orb-size: 120px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 20%, rgba(124,158,138,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 60% at 80% 80%, rgba(184,212,196,0.10) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /*Layout*/
+  .app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /*Header */
+  header {
+    padding: 24px 24px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .brand {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--sage-dk);
+    letter-spacing: -0.3px;
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--sage);
+    box-shadow: 0 0 0 3px rgba(124,158,138,0.25);
+    animation: breathe-dot 3s ease-in-out infinite;
+  }
+
+  @keyframes breathe-dot {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(124,158,138,0.25); }
+    50%       { box-shadow: 0 0 0 6px rgba(124,158,138,0.12); }
+  }
+
+  /*Orb section*/
+  .orb-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 0 20px;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .orb-wrap {
+    position: relative;
+    width: var(--orb-size);
+    height: var(--orb-size);
+    cursor: pointer;
+  }
+
+  /*Outer pulse rings */
+  .orb-wrap::before,
+  .orb-wrap::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(124,158,138,0.3);
+    animation: ring-pulse 3s ease-in-out infinite;
+  }
+  .orb-wrap::after {
+    inset: -24px;
+    border-color: rgba(124,158,138,0.15);
+    animation-delay: 0.8s;
+  }
+
+  @keyframes ring-pulse {
+    0%, 100% { transform: scale(1);   opacity: 1; }
+    50%       { transform: scale(1.05); opacity: 0.6; }
+  }
+
+  .orb {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 35%,
+      #c8dfd2 0%,
+      #9bbfab 35%,
+      #7c9e8a 65%,
+      #5a7d6a 100%
+    );
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: transform 0.3s ease;
+    animation: orb-breathe 4s ease-in-out infinite;
+    box-shadow:
+      0 8px 32px rgba(74,107,88,0.25),
+      inset 0 2px 8px rgba(255,255,255,0.3);
+  }
+
+  @keyframes orb-breathe {
+    0%, 100% { transform: scale(1);    box-shadow: 0 8px 32px rgba(74,107,88,0.25), inset 0 2px 8px rgba(255,255,255,0.3); }
+    50%       { transform: scale(1.04); box-shadow: 0 12px 40px rgba(74,107,88,0.35), inset 0 2px 8px rgba(255,255,255,0.3); }
+  }
+
+  .orb.listening {
+    animation: orb-listen 0.8s ease-in-out infinite alternate;
+    background: radial-gradient(circle at 38% 35%,
+      #e8c8c8 0%,
+      #d4998a 35%,
+      #c07860 65%,
+      #a05a40 100%
+    );
+  }
+
+  @keyframes orb-listen {
+    from { transform: scale(1);    box-shadow: 0 8px 32px rgba(192,120,96,0.3); }
+    to   { transform: scale(1.08); box-shadow: 0 16px 48px rgba(192,120,96,0.5); }
+  }
+
+  .orb.thinking {
+    animation: orb-think 1.5s ease-in-out infinite;
+  }
+
+  @keyframes orb-think {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    25%       { transform: scale(1.03) rotate(1deg); }
+    75%       { transform: scale(1.03) rotate(-1deg); }
+  }
+
+  /* Orb inner shine */
+  .orb::before {
+    content: '';
+    position: absolute;
+    width: 36px; height: 22px;
+    background: rgba(255,255,255,0.35);
+    border-radius: 50%;
+    top: 20px; left: 24px;
+    transform: rotate(-20deg);
+    filter: blur(3px);
+  }
+
+  /* Mic icon inside orb */
+  .orb-icon {
+    width: 28px; height: 28px;
+    fill: rgba(255,255,255,0.85);
+    position: relative;
+    z-index: 1;
+    transition: opacity 0.3s;
+  }
+
+  .orb-label {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.3px;
+    transition: color 0.3s;
+  }
+
+  .orb-label.active { color: #c07860; }
+
+  /*Chat area */
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--sage-lt) transparent;
+  }
+
+  .chat-messages::-webkit-scrollbar { width: 4px; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--sage-lt); border-radius: 2px; }
+
+  /* Message bubbles */
+  .msg {
+    display: flex;
+    gap: 10px;
+    animation: msg-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  @keyframes msg-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .msg.user  { justify-content: flex-end; }
+  .msg.bot   { justify-content: flex-start; }
+
+  /* Avatar for Aida */
+  .avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--sage-lt), var(--sage));
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Serif Display', serif;
+    font-size: 13px;
+    color: white;
+    margin-top: 2px;
+  }
+
+  .bubble {
+    max-width: 75%;
+    padding: 12px 16px;
+    border-radius: 20px;
+    font-size: 15px;
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  .msg.user .bubble {
+    background: var(--bubble-user);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  .msg.bot .bubble {
+    background: var(--bubble-ai);
+    color: var(--text);
+    border-bottom-left-radius: 4px;
+    border: 1px solid rgba(124,158,138,0.15);
+  }
+
+  /* Typing dots */
+  .typing-dots {
+    display: flex; gap: 5px; padding: 4px 2px;
+    align-items: center;
+  }
+
+  .typing-dots span {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+    animation: dot-bounce 1.2s ease-in-out infinite;
+  }
+
+  .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes dot-bounce {
+    0%, 60%, 100% { transform: translateY(0);   opacity: 0.4; }
+    30%            { transform: translateY(-6px); opacity: 1;   }
+  }
+
+  /*Input area */
+  .input-area {
+    padding: 12px 20px 28px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: linear-gradient(to top, var(--cream) 80%, transparent);
+    flex-shrink: 0;
+  }
+
+  #message {
+    flex: 1;
+    padding: 13px 18px;
+    border: 1.5px solid rgba(124,158,138,0.3);
+    border-radius: 28px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 300;
+    background: white;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  #message::placeholder { color: var(--muted); }
+
+  #message:focus {
+    border-color: var(--sage);
+    box-shadow: 0 0 0 3px rgba(124,158,138,0.12);
+  }
+
+  .send-btn {
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    border: none;
+    background: var(--sage-dk);
+    color: white;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.15s, background 0.2s;
+    flex-shrink: 0;
+  }
+
+  .send-btn:hover  { background: var(--sage); transform: scale(1.05); }
+  .send-btn:active { transform: scale(0.96); }
+
+  .send-btn svg { width: 18px; height: 18px; fill: white; }
+
+  /* ── Speech status banner ── */
+  #speech-status {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 18px;
+    padding: 0 20px;
+    flex-shrink: 0;
+    letter-spacing: 0.3px;
+    transition: color 0.3s;
+  }
+
+  #speech-status.active { color: #c07860; }
+
+  /*  Crisis banner */
+  .crisis-banner {
+    background: #fff3f0;
+    border: 1px solid #f5c0b0;
+    border-radius: 14px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #8b3a20;
+    line-height: 1.6;
+    max-width: 75%;
+  }
+
+  /* Disclaimer */
+  .disclaimer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    padding: 0 24px 8px;
+    opacity: 0.7;
+    flex-shrink: 0;
+  }
+
+  /* No mic support notice */
+  .no-mic-notice {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    padding: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <header>
+    <span class="brand">Aida</span>
+    <div class="status-dot" title="Online and listening"></div>
+  </header>
+
+  <!-- Orb — tap to speak -->
+  <div class="orb-section">
+    <div class="orb-wrap" id="orb-wrap" title="Tap to speak">
+      <div class="orb" id="orb">
+        <!-- Microphone icon -->
+        <svg class="orb-icon" id="orb-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 1a4 4 0 0 1 4 4v7a4 4 0 0 1-8 0V5a4 4 0 0 1 4-4zm-1.5 3.5v7a1.5 1.5 0 0 0 3 0v-7a1.5 1.5 0 0 0-3 0zM5.5 11a.75.75 0 0 1 .75.75A5.75 5.75 0 0 0 18 11.75a.75.75 0 0 1 1.5 0 7.25 7.25 0 0 1-6.75 7.215V21h2.25a.75.75 0 0 1 0 1.5h-6a.75.75 0 0 1 0-1.5h2.25v-2.035A7.25 7.25 0 0 1 4.75 11.75.75.75 0 0 1 5.5 11z"/>
+        </svg>
+      </div>
+    </div>
+    <span class="orb-label" id="orb-label">tap to speak</span>
+  </div>
+
+  <!-- Messages -->
+  <div class="chat-messages" id="chatbox">
+    <div class="msg bot">
+      <div class="avatar">A</div>
+      <div class="bubble">
+        Hi, I'm Aida 🌿 I'm here to listen — no judgment, no rush.
+        You can type below or tap the orb to speak.
+        How are you feeling right now?
+      </div>
+    </div>
+  </div>
+
+  <!-- Speech status -->
+  <div id="speech-status"></div>
+
+  <!-- Input row -->
+  <div class="input-area">
+    <input
+      id="message"
+      type="text"
+      placeholder="Share what's on your mind..."
+      autocomplete="off"
+    />
+    <button class="send-btn" id="send-btn" title="Send">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M3.4 2.1L22 12 3.4 21.9l2.2-9.15L17 12 5.6 11.25 3.4 2.1z"/>
+      </svg>
+    </button>
+  </div>
+
+  <p class="disclaimer">
+    Aida is not a substitute for professional mental health care.<br>
+    Crisis support: Korea 1393 · International: findahelpline.com
+  </p>
+
+</div>
+
+<script>
+  const chatbox   = document.getElementById("chatbox");
+  const input     = document.getElementById("message");
+  const sendBtn   = document.getElementById("send-btn");
+  const orb       = document.getElementById("orb");
+  const orbWrap   = document.getElementById("orb-wrap");
+  const orbLabel  = document.getElementById("orb-label");
+  const statusEl  = document.getElementById("speech-status");
+
+  // ── Add message bubble 
+  function addMessage(text, role, isCrisis = false) {
+    const wrap = document.createElement("div");
+    wrap.className = `msg ${role}`;
+
+    if (role === "bot") {
+      const av = document.createElement("div");
+      av.className = "avatar";
+      av.textContent = "A";
+      wrap.appendChild(av);
+    }
+
+    const bubble = document.createElement("div");
+    bubble.className = isCrisis ? "crisis-banner" : "bubble";
+    bubble.textContent = text;
+    wrap.appendChild(bubble);
+
+    chatbox.appendChild(wrap);
+    chatbox.scrollTop = chatbox.scrollHeight;
+    return wrap;
+  }
+
+  // ── Typing indicator 
+  function addTyping() {
+    const wrap = document.createElement("div");
+    wrap.className = "msg bot";
+    const av = document.createElement("div");
+    av.className = "avatar";
+    av.textContent = "A";
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+    wrap.appendChild(av);
+    wrap.appendChild(bubble);
+    chatbox.appendChild(wrap);
+    chatbox.scrollTop = chatbox.scrollHeight;
+    return wrap;
+  }
+
+  // ── Send message 
+  async function send() {
+    const text = input.value.trim();
+    if (!text) return;
+
+    addMessage(text, "user");
+    input.value = "";
+
+    orb.classList.add("thinking");
+    const typing = addTyping();
+
+    const isCrisis = [
+      "kill myself","end my life","don't want to be here",
+      "hurt myself","suicide","self harm","no reason to live"
+    ].some(w => text.toLowerCase().includes(w));
+
+    if (isCrisis) {
+      await new Promise(r => setTimeout(r, 800));
+      typing.remove();
+      orb.classList.remove("thinking");
+      addMessage(
+        "I hear you, and I care about you deeply. Please call 1393 right now — free and available 24/7. You do not have to face this alone.",
+        "bot", true
+      );
+      return;
+    }
+
+    try {
+      const res  = await fetch("/chat", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ message: text })
+      });
+      const data = await res.json();
+      typing.remove();
+      orb.classList.remove("thinking");
+      addMessage(data.response, "bot");
+    } catch (err) {
+      typing.remove();
+      orb.classList.remove("thinking");
+      addMessage("I'm having trouble connecting. Is the server running?", "bot");
+    }
+  }
+
+  sendBtn.addEventListener("click", send);
+  input.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
+
+  // ── Speech recognition 
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SR) {
+    orbLabel.textContent = "voice not available";
+    orbWrap.style.opacity = "0.5";
+    orbWrap.style.pointerEvents = "none";
+    const notice = document.createElement("p");
+    notice.className = "no-mic-notice";
+    notice.textContent = "Use Chrome or Edge for voice input";
+    orbWrap.parentNode.insertBefore(notice, orbWrap.nextSibling);
+  } else {
+    const recognition          = new SR();
+    recognition.lang           = "en-US";
+    recognition.continuous     = false;
+    recognition.interimResults = true;
+
+    let listening = false;
+
+    orbWrap.addEventListener("click", () => {
+      listening ? recognition.stop() : recognition.start();
+    });
+
+    recognition.onstart = () => {
+      listening = true;
+      orb.classList.add("listening");
+      orbLabel.textContent = "listening...";
+      orbLabel.classList.add("active");
+      statusEl.textContent  = "I'm listening — go ahead";
+      statusEl.classList.add("active");
+    };
+
+    recognition.onresult = (e) => {
+      const transcript = Array.from(e.results)
+        .map(r => r[0].transcript).join("");
+      input.value = transcript;
+    };
+
+    recognition.onend = () => {
+      listening = false;
+      orb.classList.remove("listening");
+      orbLabel.textContent = "tap to speak";
+      orbLabel.classList.remove("active");
+      statusEl.textContent = "";
+      statusEl.classList.remove("active");
+      if (input.value.trim()) send();
+    };
+
+    recognition.onerror = (e) => {
+      listening = false;
+      orb.classList.remove("listening");
+      orbLabel.textContent = "tap to speak";
+      orbLabel.classList.remove("active");
+      statusEl.textContent = `Mic error: ${e.error}. Try again.`;
+      statusEl.classList.remove("active");
+    };
+  }
+</script>
+
+</body>
+</html>
